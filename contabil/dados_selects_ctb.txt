@@ -1,0 +1,64 @@
+//select que consegui puxar do "saldoctb"... teoricamente, aqui tem todos os saldos por mes de cada conta contabil..
+SELECT
+       a.CODIGOEMPRESA
+     , a.CODIGOESTAB
+     , a.CONTACTB
+     , b.CLASSIFCONTA
+     , b.DESCRCONTA
+     , CASE b.TIPOCONTA
+           WHEN 1 THEN 'Sintética'
+           WHEN 2 THEN 'Analítica'
+           ELSE 'Não Identificado'
+       END AS DESCRTIPOCONTA
+     , CASE b.NATURSALDO
+           WHEN  1 THEN 'Débito'
+           WHEN -1 THEN 'Crédito'
+           ELSE 'Não Identificado'
+       END AS DESCRNATURSALDO
+     , EXTRACT(YEAR  FROM a.DATASALDO) AS ANO
+     , EXTRACT(MONTH FROM a.DATASALDO) AS MES
+     , SUM(a.VALORDEB)  AS TOTALDEBITOMES
+     , SUM(a.VALORCRED) AS TOTALCREDITOMES
+     , SUM(a.VALORCRED) - SUM(a.VALORDEB) AS SALDOMES
+  FROM SALDOCTB a
+  JOIN PLANOPADRAO b
+    ON a.CONTACTB = b.CONTACTB
+ GROUP BY
+       a.CODIGOEMPRESA
+     , a.CODIGOESTAB
+     , a.CONTACTB
+     , b.CLASSIFCONTA
+     , b.DESCRCONTA
+     , b.TIPOCONTA
+     , b.NATURSALDO
+     , EXTRACT(YEAR  FROM a.DATASALDO)
+     , EXTRACT(MONTH FROM a.DATASALDO)
+ ORDER BY
+       b.CLASSIFCONTA
+     , ANO
+     , MES
+	 
+
+/////select planopadrao
+esse é o plano de contas padrao usado nas empresas
+SELECT
+       CONTACTB
+     , CLASSIFCONTA
+     , DESCRCONTA
+     , TIPOCONTA
+     , CASE TIPOCONTA
+           WHEN 1 THEN 'Sintética'
+           WHEN 2 THEN 'Analítica'
+           ELSE 'Não Identificado'
+       END AS DESCRTIPOCONTA
+     , NATURSALDO
+     , CASE NATURSALDO
+           WHEN  1 THEN 'Débito'
+           WHEN -1 THEN 'Crédito'
+           ELSE 'Não Identificado'
+       END AS DESCRNATURSALDO
+  FROM PLANOPADRAO
+  where CODIGOPADRAO  = 11
+  order by CLASSIFCONTA
+  
+  

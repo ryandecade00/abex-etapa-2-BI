@@ -1,0 +1,134 @@
+
+
+//TELA/AMBIENTE 1 DO BI...
+*Minha ideia desses Dashs é trazer informaçõe relacionadas a "estrutura fiscal/tributária dos meus clientes"
+*Faturamento, impostos relacionados ao faturamento, total de despesas no mes (uma das pontas das despesas), relacionar receita com impostos diretos (gráfico comparando receita X impostos sobre ela), % de representatividade do imposto direto sobre a receita (chamamos de alíquota efetiva), variação dessa alíquota efetiva ao longo do tempo, etc.
+
+
+//TABELAS AUXILIARES
+*CFOP (OBS importante.: sistema vai trazer sequencias de até 9 dígitos, o que deve ser considerado são sempre so 4 primeiros, que é o que fiscalmente define a finalidade da nota fiscal/ ESSA TABELA, infelizmente é por CODIGOEMPRESA, por mais que seja similar em praticamente todas.. ). 
+select CODIGOEMPRESA
+     , CODIGOESTAB
+     , CODIGOCFOP
+     , DESCRCFOP
+  from CFOP
+*planilha_CFOP
+
+*OPERACAOFIS- essa tabela é interessante pq ela consegue sintetizar algumas informações importantes como por exemplo faturamento mensal, podendo auxiliar nos selects de saída... 
+select CODIGOOPERACAOFIS
+     , DESCROPERACAOFIS
+     , CODIGOGRUOPERACAOFIS
+     , LANCACFOP
+     , LANCAOPECOMPL
+     , LANCAOUTRAOPE
+     , CLASSIFOPERACAOFIS
+     , CLASSIFDESCRI
+  from OPERACAOFIS
+*planilha_operacaofis
+
+*EMPRESA Ligada diretamente na tabela ESTAB
+SELECT 
+       CODIGOEMPRESA
+     , 'EmpresaNome_' || CODIGOEMPRESA AS NOMEEMPRESA
+FROM EMPRESA
+*planilha_empresa
+
+*ESTAB (tabela estab define quem é o "MEU CLIENTE" e é vinculada à uma tabela chamada 'EMPRESA', usando CODIGOEMPRESA para contexto geral e CODIGOESTAB para dizer se essa é matriz, filial1, filial2, etc) (ESTAB ESTÁ DENTRO DE EMPRESA)
+SELECT 
+       a.CODIGOEMPRESA
+     , a.CODIGOESTAB
+     , a.DATAINICIAL
+     , 'Nomeestab_' || a.CODIGOESTAB AS NOMEESTAB
+     , a.SIGLAESTADO
+     , a.CODIGOMUNIC
+     , b.NOMEMUNIC
+FROM ESTAB a
+JOIN MUNICIPIO b
+on a.SIGLAESTADO = b.SIGLAESTADO
+and a.CODIGOMUNIC = b.CODIGOMUNIC
+*planilha_estab
+
+*PESSOA (essa tabela PESSOA, no sistema, é usada tanto para "cliente" quanto para "fornecedor". Então por exemplo, pode existir uma "pessoa" nas informações de saída e essa mesma "pessoa" nas informações de entrada. O que define é a própria tabela fiscal (LCTOFISENT e LCTOFISSAI).. se ele vai se apresentar como cliente ou como fornecedor.
+*planilha_pessoa
+
+*IMPOSTO Tabela que define os impostos. Auxilia quando precisamos separar por tipo de impostos para trazer informações deles ao longo do mes, etc.
+select CODIGOIMPOSTO
+     , VARIACAOIMPOSTO
+     , PERIODOAPURACAO
+     , DESCRIMPOSTO
+  from IMPOSTO
+ *planilha_imposto
+
+
+//*select para trazer saídas (faturamento) 
+*dica: explorar por cliente que tem mais volume, fatuamento por mes, variação % de venda mes, "o que envolve faturamento" 
+*campo de clientes é codigopessoa
+*CFOP, nesse select estão todos os de saída, porém nem todos são "receita".. tem a tabela de cfop para ver quais se encaixam. :)
+SELECT 
+ a.CODIGOEMPRESA
+,a.CHAVELCTOFISSAI
+,b.CODIGOPESSOA
+,'Cliente_' || b.CODIGOPESSOA AS NOMEPESSOA
+,a.CODIGOCFOP
+,a.DATALCTOFIS
+,a.CODIGOESTAB
+,a.VALORCONTABILIMPOSTO
+FROM LCTOFISSAICFOP a
+JOIN LCTOFISSAI b
+  ON a.CODIGOEMPRESA = b.CODIGOEMPRESA
+ AND a.CODIGOESTAB = b.CODIGOESTAB
+ AND a.CHAVELCTOFISSAI = b.CHAVELCTOFISSAI
+JOIN PESSOA c
+  ON b.CODIGOPESSOA = c.CODIGOPESSOA
+ *planilha_1
+
+//*select para trazer entradas. Porém, entradas temos um detalhe. Elas são separadas principalmente por "despesas", "investimento/imobilizado", "compras para industrialização", "compras para revenda", etc. Importante trazer esses 4 grandes grupos nas análises. 
+*dica: explorar por fornecedor (é mesma tabela "PESSOA" que tem mais volume, variação % de venda mes, "o que envolve essa entrada, etc") Importante aqui tbm trazer localidade desse fornecedor, se é dentro do estado do meu estab, se é de fora, etc. 
+*campo de fornecedor é codigopessoa
+*CFOP, nesse select estão todos os de entrada, porém tem que separar conforme descrito acima (por tipo).. tem a tabela de cfop para ver quais se encaixam. :)
+SELECT 
+ a.CODIGOEMPRESA
+,a.CHAVELCTOFISENT
+,b.CODIGOPESSOA
+,'Fornecedor_' || b.CODIGOPESSOA AS NOMEPESSOA
+,a.CODIGOCFOP
+,a.DATALCTOFIS
+,a.CODIGOESTAB
+,a.VALORCONTABILIMPOSTO
+FROM LCTOFISENTCFOP a
+JOIN LCTOFISENT b
+  ON a.CODIGOEMPRESA = b.CODIGOEMPRESA
+ AND a.CODIGOESTAB = b.CODIGOESTAB
+ AND a.CHAVELCTOFISENT = b.CHAVELCTOFISENT
+JOIN PESSOA c
+  ON b.CODIGOPESSOA = c.CODIGOPESSOA
+*planilha_2
+
+
+//*select para trazer informações de totais por CFOP (saídas e entradas).
+*aqui traz tudo.. 
+SELECT 
+a.CODIGOEMPRESA,
+'Nomeempresa_' || a.CODIGOEMPRESA AS NOMEESTAB,
+a.CODIGOESTAB,
+a.CODIGOCFOP,
+c.DESCRCFOP,
+a.CODIGOOPERACAOFIS,
+d.DESCROPERACAOFIS,
+a.TIPOIMPOSTO,
+a.DATAINICIAL,
+a.DATAFINAL,
+a.VALORTOTAL
+FROM TOTALCFOP a
+JOIN ESTAB b
+ON a.CODIGOEMPRESA = b.CODIGOEMPRESA
+AND a.CODIGOESTAB = b.CODIGOESTAB
+JOIN CFOP c
+ON a.CODIGOEMPRESA = c.CODIGOEMPRESA
+AND a.CODIGOESTAB = c.CODIGOESTAB
+AND a.CODIGOCFOP = c.CODIGOCFOP
+JOIN OPERACAOFIS d
+ON a.CODIGOOPERACAOFIS = d.CODIGOOPERACAOFIS
+*planilha_3
+
+

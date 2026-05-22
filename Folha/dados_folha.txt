@@ -1,0 +1,127 @@
+ideia para folha:
+total de impostos sobre folha (FGTS, INSS patronal)
+total de salarios a pagar
+total de funcionarios ativos
+total de rescisões
+total de ferias
+
+
+//tabela de RUBRICAS DA FOLHA///
+essa tabela é padrão para todas as empresas, ou seja, é usada em todas para montar as folhas de pagamento.. 
+nela é possível vincular o que é calculado mes a mes.. esses codigos de rubricas compoem a folha (CODIGOEVENTO) e tem estruturas para cada tipo
+
+SELECT 
+       a.CODIGOEVENTO
+     , a.DESCREVENTO
+     , a.REFEREVENTO
+     , CASE a.REFEREVENTO
+           WHEN 1 THEN 'Hora'
+           WHEN 2 THEN 'Valor'
+           WHEN 3 THEN 'Percentual'
+           WHEN 4 THEN 'Dia'
+           WHEN 5 THEN 'Unidade'
+           WHEN 6 THEN 'Média'
+           WHEN 7 THEN 'Imposto'
+           ELSE 'Não Identificado'
+       END AS DESCRREFEREVENTO
+     , a.TIPOEVENTO
+     , CASE a.TIPOEVENTO
+           WHEN 1 THEN 'Provento'
+           WHEN 2 THEN 'Vantagem'
+           WHEN 3 THEN 'Desconto'
+           WHEN 4 THEN 'Outros'
+           WHEN 5 THEN 'Outros Proventos'
+           WHEN 6 THEN 'Outros Descontos'
+           WHEN 7 THEN 'Bases Remunerações Rescisão'
+           ELSE 'Não Identificado'
+       END AS DESCRTIPOEVENTO
+     , b.TIPOCONTA
+     , b.DESCRESTRUT
+  FROM EVENTO a
+  JOIN ESTRUTURA b
+    on a.CODIGOESTRUT = b.CODIGOESTRUT
+   
+   
+//tabela funccontrato//
+essa tabela é a tabela dos funcionarios da empresa... por empresa... 
+SELECT 
+       a.CODIGOEMPRESA
+     , a.CODIGOFUNCCONTR
+     , a.CODIGOFUNCPESSOA
+     , a.CODIGOTIPOCONTR
+     , a.DATAADM
+     , a.DATADEM
+     , a.CODIGOEMPRESA || '_NOMEGENERICO' || a.CODIGOFUNCCONTR AS NOMEFUNC
+  FROM FUNCCONTRATO a
+  JOIN FUNCPESSOA b
+    ON a.CODIGOFUNCPESSOA = b.CODIGOFUNCPESSOA
+
+
+//TABELA PERIODO DE CALCULO/
+essa tabela é a criação de periodos de calculo da folha. Sistema exige que todo mes seja criado periodo de calculo (competencia) para calculo da folha. 
+campo Compet, é o mes de referencia e tem alguns tipos de calculo, sendo o principal o MENSAL
+SELECT 
+       CODIGOEMPRESA
+     , CODIGOPERCALCULO
+     , CODIGOTIPOCALC
+     , CASE CODIGOTIPOCALC
+           WHEN 1  THEN 'Mensal'
+           WHEN 5  THEN 'Apuração Dif. Salariais - Rascunho do Cálculo'
+           WHEN 6  THEN 'Folha Dissídio Coletivo'
+           WHEN 7  THEN 'Folha Complementar'
+           WHEN 8  THEN 'Adiantamento Salarial'
+           WHEN 9  THEN 'Folha Complementar Agrupada'
+           WHEN 10 THEN 'Distribuição de Lucros'
+           WHEN 12 THEN 'Participação de Lucros e Resultados'
+           WHEN 15 THEN 'Abono Salarial'
+           WHEN 20 THEN '13o Salário Adiantamento'
+           WHEN 21 THEN '13o Salário Integral'
+           WHEN 23 THEN '13o Salário Integral (mês diferente de 12)'
+           WHEN 80 THEN 'Transferência entre Empresas e/ou Filial'
+           ELSE 'Não Identificado'
+       END AS DESCRTIPOCALC
+     , COMPET
+  FROM PERIODOCALCULO
+
+
+//TABELA CALCULO MENSAL/
+essa efetivamente traz as informações apontadas acima (empresa, codigo contrato, codigo do evento, codigo do periodo, competencial, etc)
+NESSA ACHO QUE É POSSIVEL TRAZER INFORMAÇÕES QUANTIDADE DE ATIVOS POR EMPRESA E POR MES, POR EXEMPLO..
+TOTAL DE SALARIOS
+TOTAL DE IMPOSTOS
+observação importante é que o codigopercalculo pode nao ser o mesmo para todas as empresas e em todos os meses, então mais seguro seguir pelo campo "compet". também, poderia trazer dash de total por "tipo de evento" proventos, descontos, etc.
+SELECT 
+       a.CODIGOEMPRESA
+     , a.CODIGOPERCALCULO
+     , a.CODIGOFUNCCONTR
+     , a.CODIGOEVENTO
+     , a.BASEEVENTO
+     , a.REFEREVENTO
+     , a.VALOREVENTO
+     , b.CODIGOTIPOCALC
+     , CASE b.CODIGOTIPOCALC
+           WHEN 1  THEN 'Mensal'
+           WHEN 5  THEN 'Apuração Dif. Salariais - Rascunho do Cálculo'
+           WHEN 6  THEN 'Folha Dissídio Coletivo'
+           WHEN 7  THEN 'Folha Complementar'
+           WHEN 8  THEN 'Adiantamento Salarial'
+           WHEN 9  THEN 'Folha Complementar Agrupada'
+           WHEN 10 THEN 'Distribuição de Lucros'
+           WHEN 12 THEN 'Participação de Lucros e Resultados'
+           WHEN 15 THEN 'Abono Salarial'
+           WHEN 20 THEN '13o Salário Adiantamento'
+           WHEN 21 THEN '13o Salário Integral'
+           WHEN 23 THEN '13o Salário Integral (mês diferente de 12)'
+           WHEN 80 THEN 'Transferência entre Empresas e/ou Filial'
+           ELSE 'Não Identificado'
+       END AS DESCRTIPOCALC
+     , b.COMPET
+  FROM CALCULOEVENTO a
+  JOIN PERIODOCALCULO b
+    ON a.CODIGOEMPRESA    = b.CODIGOEMPRESA
+   AND a.CODIGOPERCALCULO = b.CODIGOPERCALCULO
+ WHERE a.CODIGOEMPRESA = 1
+ 
+
+	
+
